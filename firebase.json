@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "memorise-prod",
     "public": "public/browser",
     "ignore": [
       "firebase.json",

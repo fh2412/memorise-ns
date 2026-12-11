@@ -44,6 +44,7 @@ import { ThemeSwitcherComponent } from "./components/theme-switcher/theme-switch
 import { SubscriptionStatusComponent } from "./components/subscription-status/subscription-status.component";
 import { initializeUserData } from './app.initializer';
 import { UploadIndicatorComponent } from '@components/upload-indicator/upload-indicator.component';
+import { appCheckInterceptor } from '@services/app-check.interceptor';
 
 @NgModule({
     declarations: [AppComponent],
@@ -100,7 +101,7 @@ import { UploadIndicatorComponent } from '@components/upload-indicator/upload-in
         provideAuth(() => getAuth()),
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, appCheckInterceptor])),
         provideAppInitializer(initializeUserData)
     ]
 })

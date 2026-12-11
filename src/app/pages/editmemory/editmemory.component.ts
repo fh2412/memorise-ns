@@ -36,6 +36,7 @@ import { SelectedLocation, placeLabel } from '../create-memory/create-memory.hel
 import {
   buildUpdateRequest, crewSignature, describeEditError, friendToCrewMember, placeholderToCrewMember,
 } from './editmemory.helpers';
+import { BillingService } from '@services/billing.service';
 
 const FALLBACK_MAP_CENTER = { lat: 48.2082, long: 16.3738 }; // Vienna
 
@@ -69,7 +70,8 @@ export class EditmemoryComponent {
   private readonly userService = inject(UserService);
   private readonly locationService = inject(LocationService);
   private readonly pinnedService = inject(PinnedMemoryService);
-  private readonly fileUpload = inject(FileUploadService);
+  private readonly billingService = inject(BillingService);
+
 
   protected readonly today = new Date();
   protected readonly placeLabel = placeLabel;
@@ -338,13 +340,8 @@ export class EditmemoryComponent {
         await firstValueFrom(this.pinnedService.deleteMemoryFromAllPins(memory.memory_id));
       }
 
-      await firstValueFrom(this.memoryService.deleteMemoryAndFriends(String(memory.memory_id)));
-      try {
-        await firstValueFrom(this.fileUpload.deleteMemorysFolder(String(memory.memory_id)));
-      } catch (storageError) {
-        // Memory is gone – leftover files don't block the user.
-        console.error('Deleting memory files failed:', storageError);
-      }
+      const response = await firstValueFrom(this.memoryService.deleteMemoryAndFriends(String(memory.memory_id)));
+      if (response.storageUsedBytes != null) this.billingService.setStorageUsedBytes(response.storageUsedBytes);
 
       this.snackBar.open('Memory deleted', undefined, { duration: 2500 });
       await this.router.navigate(['/home'], { replaceUrl: true });

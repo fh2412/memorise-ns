@@ -1,6 +1,7 @@
 import { NgModule, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { initializeApp, provideFirebaseApp, getApp } from '@angular/fire/app';
+import { provideAppCheck, initializeAppCheck, ReCaptchaEnterpriseProvider } from '@angular/fire/app-check';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { provideStorage, getStorage } from '@angular/fire/storage';
 
@@ -87,6 +88,15 @@ import { UploadIndicatorComponent } from '@components/upload-indicator/upload-in
 ],
     providers: [
         provideFirebaseApp(() => initializeApp(environment.firebase)),
+        provideAppCheck(() => {
+            if (environment.appCheckDebugToken) {
+              (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = environment.appCheckDebugToken;
+            }
+            return initializeAppCheck(getApp(), {
+              provider: new ReCaptchaEnterpriseProvider(environment.recaptchaSiteKey),
+              isTokenAutoRefreshEnabled: true,
+            });
+          }),
         provideAuth(() => getAuth()),
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),

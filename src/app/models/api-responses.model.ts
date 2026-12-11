@@ -14,6 +14,7 @@ export interface InsertStandardResult {
 
 export interface DeleteStandardResponse {
     message: string;
+    storageUsedBytes?: number;
 }
 
 export interface CreatePlaceholderDto {

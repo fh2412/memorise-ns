@@ -29,14 +29,16 @@ import { balanceText, openExpenseDialog } from './expenses/expense-utils';
 import { QuickPollDialogComponent } from './quick-poll-dialog/quick-poll-dialog.component';
 import { MemoryAddPhotosComponent } from '@components/memory-add-photos/memory-add-photos.component';
 import { pinDestinationOnMap, showDestinationDialog } from '../trip-workspace/destination/destination-utils';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 const LIVE_POLL_MS = 5_000;
 enum Tab { Today, Polls, Expenses, Plan, Photos }
 
 const EVENT_LABELS: Record<BookingKind, { start: string; end: string; startIcon: string; endIcon: string }> = {
-  stay:      { start: 'Check-in',  end: 'Check-out', startIcon: 'login',          endIcon: 'logout' },
-  transport: { start: 'Departure', end: 'Arrival',   startIcon: 'flight_takeoff', endIcon: 'flight_land' },
-  activity:  { start: 'Starts',    end: 'Ends',      startIcon: 'play_circle',    endIcon: 'stop_circle' },
+  stay: { start: 'Check-in', end: 'Check-out', startIcon: 'login', endIcon: 'logout' },
+  transport: { start: 'Departure', end: 'Arrival', startIcon: 'flight_takeoff', endIcon: 'flight_land' },
+  activity: { start: 'Starts', end: 'Ends', startIcon: 'play_circle', endIcon: 'stop_circle' },
 };
 
 @Component({
@@ -45,6 +47,8 @@ const EVENT_LABELS: Record<BookingKind, { start: string; end: string; startIcon:
     RouterLink, MatButtonModule, MatIconModule, MatTabsModule, MatBadgeModule, MatTooltipModule,
     LoadingSpinnerComponent, BackButtonComponent, MemoryAddPhotosComponent,
     PlanItemCardComponent, PlanCommentsPanelComponent, ExpensesPanelComponent,
+    MatChipsModule,
+    MatProgressBarModule
   ],
   providers: [PlanBoardStore, ExpenseStore],
   templateUrl: './live-memory.component.html',
@@ -86,6 +90,11 @@ export class LiveMemoryComponent implements OnInit {
   readonly dateLabel = computed(() => {
     const p = this.plan();
     return p?.memory_date ? formatRange(p.memory_date, p.memory_end_date) : '';
+  });
+
+  readonly dayProgress = computed(() => {
+    const d = this.day();
+    return d ? Math.round((d.day / d.total) * 100) : 0;
   });
 
   readonly todayEvents = computed(() => {
@@ -137,7 +146,7 @@ export class LiveMemoryComponent implements OnInit {
       }
     });
     effect(() => this.board.crew.set(this.plan()?.crew_members ?? []));
-    effect(() => this.board.destinationInfo.set(this.plan()?.destination ?? null));    effect(() => this.board.hasDates.set(!!this.plan()?.memory_date));
+    effect(() => this.board.destinationInfo.set(this.plan()?.destination ?? null)); effect(() => this.board.hasDates.set(!!this.plan()?.memory_date));
     effect(() => {
       if (this.board.planVersion() > 0) untracked(() => void this.refreshPlan());
     });
@@ -233,7 +242,7 @@ export class LiveMemoryComponent implements OnInit {
   openDestinationDialog(): void {
     showDestinationDialog(this.dialog, this.injector);
   }
-  
+
   pinDestination(): void {
     void pinDestinationOnMap(this.dialog, this.board);
   }

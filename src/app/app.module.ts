@@ -50,54 +50,54 @@ import { appCheckInterceptor } from '@services/app-check.interceptor';
     declarations: [AppComponent],
     bootstrap: [AppComponent],
     imports: [
-    BrowserModule,
-    RouterModule.forRoot(routes, {
-        errorHandler: (error) => {
-            console.error('Navigation Error:', error);
-            alert("A navigation error occurred. Please try again later.");
-        }
-    }),
-    AppRoutingModule,
-    MatSidenavModule,
-    MatIconModule,
-    MatToolbarModule,
-    MatListModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    FormsModule,
-    MatButtonModule,
-    MatInputModule,
-    ReactiveFormsModule,
-    MatSelectModule,
-    MatProgressBarModule,
-    GoogleMapsModule,
-    MatCheckboxModule,
-    ConfirmDialogComponent,
-    FullDescriptionDialogComponent,
-    ImageDialogComponent,
-    InfoDialogComponent,
-    ShareFriendCodeDialogComponent,
-    FriendPreviewComponent,
-    FeedbackButtonComponent,
-    ThemeSwitcherComponent,
-    SubscriptionStatusComponent,
-    MainNavComponent,
-    ChangePasswordDialogComponent,
-    PinnedDialogComponent,
-    CompanyDialogComponent,
-    UploadIndicatorComponent
-],
+        BrowserModule,
+        RouterModule.forRoot(routes, {
+            errorHandler: (error) => {
+                console.error('Navigation Error:', error);
+                alert("A navigation error occurred. Please try again later.");
+            }
+        }),
+        AppRoutingModule,
+        MatSidenavModule,
+        MatIconModule,
+        MatToolbarModule,
+        MatListModule,
+        MatDialogModule,
+        MatFormFieldModule,
+        FormsModule,
+        MatButtonModule,
+        MatInputModule,
+        ReactiveFormsModule,
+        MatSelectModule,
+        MatProgressBarModule,
+        GoogleMapsModule,
+        MatCheckboxModule,
+        ConfirmDialogComponent,
+        FullDescriptionDialogComponent,
+        ImageDialogComponent,
+        InfoDialogComponent,
+        ShareFriendCodeDialogComponent,
+        FriendPreviewComponent,
+        FeedbackButtonComponent,
+        ThemeSwitcherComponent,
+        SubscriptionStatusComponent,
+        MainNavComponent,
+        ChangePasswordDialogComponent,
+        PinnedDialogComponent,
+        CompanyDialogComponent,
+        UploadIndicatorComponent
+    ],
     providers: [
         provideFirebaseApp(() => initializeApp(environment.firebase)),
         provideAppCheck(() => {
             if (environment.appCheckDebugToken) {
-              (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = environment.appCheckDebugToken;
+                (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = environment.appCheckDebugToken;
             }
             return initializeAppCheck(getApp(), {
-              provider: new ReCaptchaEnterpriseProvider(environment.recaptchaSiteKey),
-              isTokenAutoRefreshEnabled: true,
+                provider: new ReCaptchaEnterpriseProvider(environment.recaptchaSiteKey),
+                isTokenAutoRefreshEnabled: true,
             });
-          }),
+        }),
         provideAuth(() => getAuth()),
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),

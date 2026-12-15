@@ -5,7 +5,7 @@
             <p class="page-subtitle" aria-live="polite">{{ subtitle() }}</p>
         </div>
         @if (!isFirstRun()) {
-        <app-view-selector (selectionChanged)="changeView($event)"></app-view-selector>
+        <app-view-selector (selectionChanged)="changeView($event)" [selectedValue]="viewMode()"></app-view-selector>
         }
     </header>
 

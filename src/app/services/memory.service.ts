@@ -57,7 +57,7 @@ export class MemoryService {
       .get<PlanSummary[]>(`${this.apiUrl}/plans`, { params: { today } })
       .pipe(map(list => list.map(p => ({ ...p, memory_id: String(p.memory_id) }))));
   }
-  
+
   getMemoryToPlan(memoryId: string): Observable<PlannedMemory> {
     return this.http.get<PlannedMemory>(`${this.apiUrl}/memories/planning/${memoryId}`, {
     });
@@ -76,11 +76,6 @@ export class MemoryService {
     return this.http
       .get<{ memories: MapMemory[] }>(`${this.apiUrl}/memories/map`)
       .pipe(map(response => response.memories ?? []));
-  }
-
-  getMemorysFriends(memory_id: string, user_id: string) {
-    // Implement the logic to fetch user data from your backend API
-    return this.http.get<Friend[]>(`${this.apiUrl}/memories/${memory_id}/${user_id}/friends`);
   }
 
   getMemorysFriendsWithShared(memory_id: number, user_id: string) {

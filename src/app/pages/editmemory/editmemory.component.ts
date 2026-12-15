@@ -24,7 +24,6 @@ import { MemoryService } from '@services/memory.service';
 import { UserService } from '@services/userService';
 import { LocationService } from '@services/location.service';
 import { PinnedMemoryService } from '@services/pinnedMemorService';
-import { FileUploadService } from '@services/file-upload.service';
 import { pastDateValidator } from '@guards/validators';
 import { Memory } from '@models/memoryInterface.model';
 import { CrewMember } from '@models/userInterface.model';
@@ -108,9 +107,9 @@ export class EditmemoryComponent {
   protected readonly memory = signal<Memory | null>(null);
 
   protected readonly crew = signal<CrewMember[]>([]);
+  protected readonly previousCrew = signal<CrewMember[]>([]);
   protected readonly crewState = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly initialCrew = signal('');
-  private readonly existingPlaceholderIds = signal<ReadonlySet<string>>(new Set());
 
   protected readonly location = signal<SelectedLocation | null>(null);
   protected readonly locationChanged = signal(false);
@@ -196,19 +195,11 @@ export class EditmemoryComponent {
 
   private async loadCrew(id: number, gen: number): Promise<void> {
     try {
-      const [friends, placeholders] = await Promise.all([
-        firstValueFrom(this.memoryService.getMemorysFriends(String(id), this.me!)),
-        firstValueFrom(this.memoryService.getPlaceholders(id)),
-      ]);
-      if (gen !== this.generation) return;
-
-      const crew = [
-        ...(friends ?? []).filter(f => f.user_id !== this.me).map(friendToCrewMember),
-        ...placeholders.map(placeholderToCrewMember),
-      ];
-      this.crew.set(crew);
-      this.initialCrew.set(crewSignature(crew));
-      this.existingPlaceholderIds.set(new Set(placeholders.map(p => p.id)));
+      const result = await firstValueFrom(
+        this.memoryService.getMemoryToPlan(String(id))
+      );
+      this.crew.set(result.crew_members || []);
+      this.previousCrew.set(result.crew_members || []);
       this.crewState.set('ready');
     } catch (error) {
       console.error('Loading crew failed:', error);
@@ -292,16 +283,14 @@ export class EditmemoryComponent {
       end: dates.end,
       location: this.location(),
       locationChanged: this.locationChanged(),
-      crew: this.crew(),
-      crewChanged: this.crewChanged(),
       currentUserId: this.me,
-      existingPlaceholderIds: this.existingPlaceholderIds(),
     });
 
     this.saving.set(true);
     this.error.set(null);
     try {
       await firstValueFrom(this.memoryService.updateDetails(this.memoryId(), request));
+      await firstValueFrom(this.memoryService.syncMemoryCrew(String(this.memoryId()), this.previousCrew(), this.crew()));
       this.form.markAsPristine();
       this.locationChanged.set(false);
       this.snackBar.open('Changes saved', undefined, { duration: 2500 });

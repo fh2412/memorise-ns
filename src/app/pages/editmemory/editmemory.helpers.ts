@@ -90,11 +90,7 @@ export interface EditDraft {
   end: Date | null;
   location: SelectedLocation | null;
   locationChanged: boolean;
-  crew: CrewMember[];
-  /** false if the crew couldn't be loaded or wasn't touched → crew is NOT sent. */
-  crewChanged: boolean;
   currentUserId: string | null;
-  existingPlaceholderIds: ReadonlySet<string>;
 }
 
 export function buildUpdateRequest(draft: EditDraft): UpdateMemoryRequest {
@@ -110,17 +106,13 @@ export function buildUpdateRequest(draft: EditDraft): UpdateMemoryRequest {
     const loc = draft.location;
     request.location = loc
       ? {
-          lat: loc.lat,
-          lng: loc.lng,
-          city: loc.city || undefined,
-          country: loc.country || undefined,
-          countryCode: loc.countryCode || undefined,
-        }
+        lat: loc.lat,
+        lng: loc.lng,
+        city: loc.city || undefined,
+        country: loc.country || undefined,
+        countryCode: loc.countryCode || undefined,
+      }
       : null;
-  }
-
-  if (draft.crewChanged) {
-    request.crew = toEditCrewPayload(draft.crew, draft.currentUserId, draft.existingPlaceholderIds);
   }
   return request;
 }

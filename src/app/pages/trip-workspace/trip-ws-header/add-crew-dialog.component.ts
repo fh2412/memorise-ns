@@ -11,7 +11,7 @@ import { CrewMember } from '@models/userInterface.model';
     MatDialogModule,
     MatButtonModule,
     CrewSelectorComponent
-],
+  ],
   template: `
     <h2 mat-dialog-title>Manage Trip Crew</h2>
     <mat-dialog-content class="custom-dialog-content">

@@ -20,7 +20,7 @@
       </a>
     </div>
 
-    <h1 class="page-title">{{ p.title || 'Untitled trip' }}</h1>
+    <h1 class="page-title">{{ displayTitle() }}</h1>
 
     <mat-chip-set class="meta" aria-label="Trip details">
       @if (dateLabel()) {

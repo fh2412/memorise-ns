@@ -78,6 +78,28 @@ export class LiveMemoryComponent implements OnInit {
     return todayIso();
   });
 
+  displayTitle = computed(() => {
+    const currentPlan = this.plan();
+    if (!currentPlan) {
+      return 'Untitled Adventure';
+    }
+
+    if (currentPlan.title && currentPlan.title.trim() !== '') {
+      return currentPlan.title;
+    }
+
+    const members = currentPlan.crew_members || [];
+    if (members.length > 0) {
+      const names = members.map(m => m.name);
+      if (names.length <= 2) {
+        return `Adventure with ${names.join(' & ')}`;
+      }
+      return `Adventure with ${names.slice(0, 2).join(', ')} & ${names.length - 2} more`;
+    }
+
+    return 'Untitled Adventure';
+  });
+
   readonly phase = computed(() => {
     const p = this.plan();
     return p ? planPhase(p.memory_date, p.memory_end_date, this.today()) : 'planning';

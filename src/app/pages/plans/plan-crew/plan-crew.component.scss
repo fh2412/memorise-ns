@@ -12,7 +12,12 @@
 }
 
 .section-header {
-  h2 {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  h2,
+  app-back-button {
     margin: 32px 0 4px;
   }
 

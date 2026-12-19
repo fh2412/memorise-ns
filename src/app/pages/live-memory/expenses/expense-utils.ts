@@ -17,13 +17,17 @@ export function balanceText(net: number | null, currency: string): { label: stri
   return { label: 'Your balance', amount: 'All square' };
 }
 
-/** Opens the expense dialog with the caller's injector (dialog needs ExpenseStore). */
+/** Opens the expense dialog with the caller's injector (dialog needs ExpenseStore). Full screen on phones. */
 export function openExpenseDialog(dialog: MatDialog, injector: Injector, data: ExpenseDialogData): void {
+  const phone = window.matchMedia('(max-width: 599px)').matches;
   dialog.open<ExpenseDialogComponent, ExpenseDialogData, boolean>(ExpenseDialogComponent, {
-    width: '560px',
-    maxWidth: '95vw',
-    maxHeight: '92vh',
-    autoFocus: false,
+    width: phone ? '100vw' : '560px',
+    maxWidth: phone ? '100vw' : '95vw',
+    height: phone ? '100dvh' : undefined,
+    maxHeight: phone ? '100dvh' : '92vh',
+    panelClass: phone ? 'fullscreen-dialog' : [],
+    // Honours cdkFocusInitial on the amount field.
+    autoFocus: 'first-tabbable',
     injector,
     data,
   });

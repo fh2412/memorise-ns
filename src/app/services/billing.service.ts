@@ -1,14 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, Injectable, signal, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { firstValueFrom, Observable } from 'rxjs';
 import { AccountType, UserStorageData } from '../models/billing.model';
-
-export interface DeletionData {
-  size: number;
-  userId: string;
-  path: string;
-}
 
 const GiB = 1024 ** 3;
 
@@ -61,27 +54,6 @@ export class BillingService {
       : `Storage: ${used} GB (Unlimited)`;
   });
 
-  /** Legacy client-side accounting. The new upload flow lets the backend count storage. */
-  updateFreeUserStorageUsed(user_id: string, data_size: number): Observable<unknown> {
-    this.updateStorageUsed(data_size);
-    return this.http.put(`${this.apiUrl}/freetier/${user_id}`, { data_size });
-  }
-
-  async updateStorageOnDeletion(dataArray: DeletionData[]): Promise<void> {
-    if (dataArray.length === 0) return;
-
-    // FIX: updateFreeUserStorageUsed already adjusts the local value – no second local update.
-    const updates = dataArray.map(del =>
-      firstValueFrom(this.updateFreeUserStorageUsed(del.userId, -del.size)),
-    );
-
-    try {
-      await Promise.all(updates);
-    } catch (error) {
-      console.error('One or more storage updates failed:', error);
-      throw error;
-    }
-  }
 
   setUserStorageData(data: UserStorageData): void {
     this.userStorageData.set(data);
@@ -90,15 +62,5 @@ export class BillingService {
   /** Sets the absolute value (e.g. from a backend response). */
   setStorageUsedBytes(storageUsedBytes: number): void {
     this.userStorageData.update(current => current ? { ...current, storageUsedBytes } : current);
-  }
-
-  /**
-   * Adjusts the used storage by a DELTA (positive = added, negative = freed).
-   * FIX: previously overwrote the total with the delta.
-   */
-  updateStorageUsed(deltaBytes: number): void {
-    this.userStorageData.update(current =>
-      current ? { ...current, storageUsedBytes: Math.max(0, current.storageUsedBytes + deltaBytes) } : current,
-    );
   }
 }

@@ -12,6 +12,7 @@ import { MemoryService } from '@services/memory.service';
 import { CrewSelectorComponent } from '@components/crew-selector/crew-selector.component';
 import { CrewMember } from '@models/userInterface.model';
 import { describeCreateMemoryError, toCrewPayload } from 'app/utils/memory-create.mapper';
+import { BackButtonComponent } from '@components/back-button/back-button.component';
 
 @Component({
   selector: 'app-plan-crew',
@@ -23,6 +24,7 @@ import { describeCreateMemoryError, toCrewPayload } from 'app/utils/memory-creat
     MatButtonModule,
     MatProgressSpinnerModule,
     CrewSelectorComponent,
+    BackButtonComponent
   ],
   templateUrl: './plan-crew.component.html',
   styleUrl: './plan-crew.component.scss',
@@ -43,7 +45,7 @@ export class PlanCrewComponent {
   private readonly requestId = crypto.randomUUID();
 
   async startPlanningMemory(): Promise<void> {
-    if (!this.emptyTitle()){
+    if (!this.emptyTitle()) {
       this.memoryTitle.set('');
     };
 

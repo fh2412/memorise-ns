@@ -142,3 +142,7 @@ mat-card {
     }
   }
 }
+
+.fullscreen-dialog {
+  --mat-dialog-container-shape: 0px;
+}

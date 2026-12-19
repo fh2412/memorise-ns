@@ -7,12 +7,13 @@ import { CURRENCIES, BOOKING_KIND_META } from '@models/planBooking.model';
 import { BookingSuggestion, Expense, EXPENSE_CATEGORY_META, todayIso } from '@models/livePlan.model';
 import { ExpenseStore } from '../expense.store';
 import { balanceText, money, openExpenseDialog, signedMoney } from '../expense-utils';
+import { MatExpansionModule } from '@angular/material/expansion';
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 @Component({
   selector: 'app-expenses-panel',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, MatExpansionModule],
   templateUrl: './expenses-panel.component.html',
   styleUrl: './expenses-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +50,7 @@ export class ExpensesPanelComponent {
           payer: this.name(e.paid_by),
           splitLabel: e.split_mode === 'custom' ? 'custom split'
             : n === currentCount ? 'split between everyone'
-            : n === 1 ? `for ${this.name(e.shares[0].participant)}` : `split ${n} ways`,
+              : n === 1 ? `for ${this.name(e.shares[0].participant)}` : `split ${n} ways`,
           mine,
           canEdit: this.store.canEdit(e),
         };

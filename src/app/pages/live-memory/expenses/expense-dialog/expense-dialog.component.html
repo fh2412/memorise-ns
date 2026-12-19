@@ -1,17 +1,21 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Edit expense' : 'Add expense' }}</h2>
+<div class="head">
+  <h2 mat-dialog-title>{{ isEdit ? 'Edit expense' : 'Add expense' }}</h2>
+  <button mat-icon-button type="button" mat-dialog-close aria-label="Close"><mat-icon>close</mat-icon></button>
+</div>
 
-<form [formGroup]="form" (ngSubmit)="save()">
-  <mat-dialog-content class="expense-dialog">
-    <mat-form-field appearance="outline">
-      <mat-label>What was it?</mat-label>
-      <input matInput formControlName="title" maxlength="200" placeholder="Dinner at the harbour" />
-      @if (form.controls.title.hasError('required')) { <mat-error>Please name the expense</mat-error> }
-    </mat-form-field>
+<ng-template #avatar let-p>
+  <span class="avatar" aria-hidden="true">
+    @if (p.avatar) { <img [src]="p.avatar" alt="" /> } @else { {{ p.name.charAt(0).toUpperCase() }} }
+  </span>
+</ng-template>
 
+<form [formGroup]="form" (ngSubmit)="save()" (input)="formError.set(null)">
+  <mat-dialog-content>
     <div class="row">
-      <mat-form-field appearance="outline" class="amount">
+      <mat-form-field appearance="outline" class="hero">
         <mat-label>Amount</mat-label>
-        <input matInput formControlName="amount" inputmode="decimal" placeholder="0.00" />
+        <input matInput cdkFocusInitial formControlName="amount" inputmode="decimal" placeholder="0.00" />
+        <mat-error>Enter an amount above zero, e.g. 24,50</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline" class="currency">
         <mat-label>Currency</mat-label>
@@ -21,90 +25,124 @@
       </mat-form-field>
     </div>
 
+    <mat-form-field appearance="outline">
+      <mat-label>What was it?</mat-label>
+      <input matInput formControlName="title" maxlength="200" placeholder="Dinner at the harbour" />
+      <mat-error>Please name the expense</mat-error>
+    </mat-form-field>
+
+    <mat-chip-listbox class="categories" formControlName="category" aria-label="Category">
+      @for (c of categories; track c.key) {
+      <mat-chip-option [value]="c.key"><mat-icon matChipAvatar>{{ c.icon }}</mat-icon>{{ c.label }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+
     <div class="row">
       <mat-form-field appearance="outline" class="grow">
         <mat-label>Paid by</mat-label>
         <mat-select formControlName="paidBy">
+          <mat-select-trigger>
+            @if (payer(); as p) {
+            <span class="who"><ng-container *ngTemplateOutlet="avatar; context: { $implicit: p }" />{{ nameOf(p)
+              }}</span>
+            }
+          </mat-select-trigger>
           @for (p of people; track p.key) {
-            <mat-option [value]="p.key">
-              {{ nameOf(p) }}@if (p.isPlaceholder) { <span class="muted"> (not registered)</span> }
-            </mat-option>
+          <mat-option [value]="p.key">
+            <span class="who">
+              <ng-container *ngTemplateOutlet="avatar; context: { $implicit: p }" />{{ nameOf(p) }}
+              @if (p.isPlaceholder) { <span class="muted">not registered</span> }
+            </span>
+          </mat-option>
           }
         </mat-select>
+        <mat-error>Please choose who paid</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline" class="date">
         <mat-label>Date</mat-label>
-        <input matInput type="date" formControlName="spentOn" />
+        <input matInput [matDatepicker]="picker" formControlName="spentOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-datepicker #picker />
       </mat-form-field>
     </div>
 
-    <mat-button-toggle-group class="categories" formControlName="category" aria-label="Category">
-      @for (c of categories; track c.key) {
-        <mat-button-toggle [value]="c.key" [title]="c.label"><mat-icon>{{ c.icon }}</mat-icon></mat-button-toggle>
-      }
-    </mat-button-toggle-group>
-
-    <section class="split">
+    <section>
       <div class="split-head">
         <h3>Split</h3>
         <mat-button-toggle-group [value]="splitMode()" (change)="splitMode.set($event.value)" aria-label="Split mode">
           <mat-button-toggle value="equal">Equally</mat-button-toggle>
-          <mat-button-toggle value="custom">Custom amounts</mat-button-toggle>
+          <mat-button-toggle value="custom">Custom</mat-button-toggle>
         </mat-button-toggle-group>
       </div>
 
       @if (splitMode() === 'equal') {
-        <div class="split-actions">
-          <button mat-button type="button" (click)="selectAll(true)">Everyone</button>
-          <button mat-button type="button" (click)="selectAll(false)">Nobody</button>
-          @if (perPerson(); as pp) { <span class="muted">≈ {{ pp }} each</span> }
-        </div>
-        <ul class="people">
-          @for (p of people; track p.key) {
-            <li>
-              <mat-checkbox [checked]="selected().has(p.key)" (change)="togglePerson(p.key)">
-                {{ nameOf(p) }}
-                @if (p.isPlaceholder) { <span class="muted">(not registered)</span> }
-                @if (!p.isCurrent) { <span class="muted">(left the crew)</span> }
-              </mat-checkbox>
-            </li>
+      <mat-checkbox class="all" [checked]="allSelected()" [indeterminate]="!allSelected() && selected().size > 0"
+        (change)="selectAll($event.checked)">Select all</mat-checkbox>
+      }
+
+      <ul class="people">
+        @for (p of people; track p.key) {
+        <li>
+          @if (splitMode() === 'equal') {
+          <mat-checkbox [checked]="selected().has(p.key)" (change)="togglePerson(p.key)" [aria-label]="p.name" />
+          } @else {
+          <span class="check-space"></span>
           }
-        </ul>
-      } @else {
-        <ul class="people custom">
-          @for (p of people; track p.key) {
-            <li>
-              <span class="name">{{ nameOf(p) }}</span>
-              <input class="share-input" inputmode="decimal" placeholder="0.00" [attr.aria-label]="'Share of ' + p.name"
-                     [value]="custom()[p.key]" (input)="setCustom(p.key, $any($event.target).value)" />
-            </li>
+          <span class="who">
+            <ng-container *ngTemplateOutlet="avatar; context: { $implicit: p }" />
+            <span class="name">
+              {{ nameOf(p) }}
+              @if (p.isPlaceholder) { <small class="muted">not registered</small> }
+              @if (!p.isCurrent) { <small class="muted">left the crew</small> }
+            </span>
+          </span>
+          @if (splitMode() === 'equal') {
+          <span class="value">{{ selected().has(p.key) ? perPerson() ?? '–' : '–' }}</span>
+          } @else {
+          <mat-form-field appearance="outline" class="share" subscriptSizing="dynamic">
+            <input matInput inputmode="decimal" placeholder="0.00" [class.bad]="isInvalid(p.key)"
+              [attr.aria-invalid]="isInvalid(p.key)" [attr.aria-label]="'Share of ' + p.name"
+              [value]="shares()[p.key] || ''" (input)="setCustom(p.key, $any($event.target).value)" />
+          </mat-form-field>
           }
-        </ul>
-        <p class="remaining" [class.ok]="customRemaining() === 0">
-          @if (customRemaining() === 0) { Shares add up. }
-          @else if (customRemaining() > 0) { {{ money(customRemaining(), currencyValue()) }} left to assign }
-          @else { {{ money(-customRemaining(), currencyValue()) }} too much }
-        </p>
+        </li>
+        }
+      </ul>
+
+      @if (splitMode() === 'custom') {
+      <div class="status" [class.ok]="status().ok" aria-live="polite">
+        <span>{{ status().text }}</span>
+        @if (amountCents() && customRemaining() > 0) {
+        <button mat-button type="button" (click)="splitRest()">Split the rest</button>
+        }
+      </div>
       }
     </section>
 
+    @if (showNotes()) {
     <mat-form-field appearance="outline">
-      <mat-label>Notes (optional)</mat-label>
-      <textarea matInput formControlName="notes" rows="2"></textarea>
+      <mat-label>Notes</mat-label>
+      <textarea matInput formControlName="notes" rows="2" maxlength="2000"></textarea>
+      <mat-error>Notes can be up to 2000 characters</mat-error>
     </mat-form-field>
-
-    @if (formError(); as err) { <p class="form-error" role="alert">{{ err }}</p> }
+    } @else {
+    <button mat-button type="button" class="add-note" (click)="showNotes.set(true)"><mat-icon>add</mat-icon>Add
+      note</button>
+    }
   </mat-dialog-content>
+
+  @if (formError(); as err) { <p class="form-error" role="alert">{{ err }}</p> }
 
   <mat-dialog-actions>
     @if (isEdit && canDelete) {
-      <button mat-button type="button" class="delete" [class.armed]="confirmDelete()" (click)="remove()">
-        <mat-icon>{{ confirmDelete() ? 'delete_forever' : 'delete' }}</mat-icon>
-        {{ confirmDelete() ? 'Click again to delete' : 'Delete' }}
-      </button>
+    <button mat-button type="button" [class.armed]="confirmDelete()" [disabled]="saving()" (click)="remove()">
+      <mat-icon>{{ confirmDelete() ? 'delete_forever' : 'delete' }}</mat-icon>
+      {{ confirmDelete() ? 'Click again to delete' : 'Delete' }}
+    </button>
     }
     <span class="spacer"></span>
     <button mat-button type="button" mat-dialog-close>Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : isEdit ? 'Save' : 'Add' }}</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : isEdit ? 'Save' : 'Add'
+      }}</button>
   </mat-dialog-actions>
 </form>

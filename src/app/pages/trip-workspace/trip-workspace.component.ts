@@ -199,7 +199,6 @@ export class TripWorkspaceComponent implements OnInit {
           this.memoryService.getMemoryToPlan(this.memoryId)
         );
         this.plannedMemory.set(result);
-        console.log("Planned Memory: ", this.plannedMemory());
         this.crew.set(result.crew_members || []);
       } catch (error) {
         console.error('Error loading planned memories:', error);
@@ -236,7 +235,6 @@ export class TripWorkspaceComponent implements OnInit {
       if (updatedCrew) {
         // Optimistically update local UI state
         this.crew.set(updatedCrew);
-        console.log("Updated Crew: ", updatedCrew);
 
         try {
           await firstValueFrom(

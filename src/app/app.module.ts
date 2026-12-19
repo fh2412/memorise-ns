@@ -1,6 +1,7 @@
 import { NgModule, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { initializeApp, provideFirebaseApp, getApp } from '@angular/fire/app';
+import { provideAppCheck, initializeAppCheck, ReCaptchaEnterpriseProvider } from '@angular/fire/app-check';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { provideStorage, getStorage } from '@angular/fire/storage';
 
@@ -43,54 +44,64 @@ import { ThemeSwitcherComponent } from "./components/theme-switcher/theme-switch
 import { SubscriptionStatusComponent } from "./components/subscription-status/subscription-status.component";
 import { initializeUserData } from './app.initializer';
 import { UploadIndicatorComponent } from '@components/upload-indicator/upload-indicator.component';
+import { appCheckInterceptor } from '@services/app-check.interceptor';
 
 @NgModule({
     declarations: [AppComponent],
     bootstrap: [AppComponent],
     imports: [
-    BrowserModule,
-    RouterModule.forRoot(routes, {
-        errorHandler: (error) => {
-            console.error('Navigation Error:', error);
-            alert("A navigation error occurred. Please try again later.");
-        }
-    }),
-    AppRoutingModule,
-    MatSidenavModule,
-    MatIconModule,
-    MatToolbarModule,
-    MatListModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    FormsModule,
-    MatButtonModule,
-    MatInputModule,
-    ReactiveFormsModule,
-    MatSelectModule,
-    MatProgressBarModule,
-    GoogleMapsModule,
-    MatCheckboxModule,
-    ConfirmDialogComponent,
-    FullDescriptionDialogComponent,
-    ImageDialogComponent,
-    InfoDialogComponent,
-    ShareFriendCodeDialogComponent,
-    FriendPreviewComponent,
-    FeedbackButtonComponent,
-    ThemeSwitcherComponent,
-    SubscriptionStatusComponent,
-    MainNavComponent,
-    ChangePasswordDialogComponent,
-    PinnedDialogComponent,
-    CompanyDialogComponent,
-    UploadIndicatorComponent
-],
+        BrowserModule,
+        RouterModule.forRoot(routes, {
+            errorHandler: (error) => {
+                console.error('Navigation Error:', error);
+                alert("A navigation error occurred. Please try again later.");
+            }
+        }),
+        AppRoutingModule,
+        MatSidenavModule,
+        MatIconModule,
+        MatToolbarModule,
+        MatListModule,
+        MatDialogModule,
+        MatFormFieldModule,
+        FormsModule,
+        MatButtonModule,
+        MatInputModule,
+        ReactiveFormsModule,
+        MatSelectModule,
+        MatProgressBarModule,
+        GoogleMapsModule,
+        MatCheckboxModule,
+        ConfirmDialogComponent,
+        FullDescriptionDialogComponent,
+        ImageDialogComponent,
+        InfoDialogComponent,
+        ShareFriendCodeDialogComponent,
+        FriendPreviewComponent,
+        FeedbackButtonComponent,
+        ThemeSwitcherComponent,
+        SubscriptionStatusComponent,
+        MainNavComponent,
+        ChangePasswordDialogComponent,
+        PinnedDialogComponent,
+        CompanyDialogComponent,
+        UploadIndicatorComponent
+    ],
     providers: [
         provideFirebaseApp(() => initializeApp(environment.firebase)),
+        provideAppCheck(() => {
+            if (environment.appCheckDebugToken) {
+                (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = environment.appCheckDebugToken;
+            }
+            return initializeAppCheck(getApp(), {
+                provider: new ReCaptchaEnterpriseProvider(environment.recaptchaSiteKey),
+                isTokenAutoRefreshEnabled: true,
+            });
+        }),
         provideAuth(() => getAuth()),
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),
-        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClient(withInterceptors([authInterceptor, appCheckInterceptor])),
         provideAppInitializer(initializeUserData)
     ]
 })

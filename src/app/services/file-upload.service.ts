@@ -1,10 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, defer } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
-  deleteObject, getMetadata, Storage, ref, updateMetadata, uploadBytesResumable,
-  listAll, getDownloadURL, StorageReference, FullMetadata,
+  deleteObject, Storage, ref, uploadBytesResumable,
+  getDownloadURL,
 } from '@angular/fire/storage';
-import { BillingService, DeletionData } from './billing.service';
 import { StoredObject } from '@models/photo-upload.model';
 
 export interface StorageUploadEvent {
@@ -27,8 +26,6 @@ const IMMUTABLE_CACHE_CONTROL = 'private, max-age=31536000, immutable';
 })
 export class FileUploadService {
   private storage = inject(Storage);
-  private billingService = inject(BillingService);
-
   // ── Generic upload (used by UploadQueueService) ────────────────────────────
 
   /**
@@ -77,73 +74,6 @@ export class FileUploadService {
    */
   async deleteUnregisteredObjects(paths: string[]): Promise<void> {
     await Promise.allSettled(paths.map(path => deleteObject(ref(this.storage, path))));
-  }
-
-  // ── Deletion ───────────────────────────────────────────────────────────────
-
-  /** Deletes all objects of a memory incl. sub folders (thumbs/). */
-  deleteMemorysFolder(memoryId: string): Observable<void> {
-    return defer(async () => {
-      const refs = await this.listAllRecursive(ref(this.storage, `memories/${memoryId}`));
-      await this.deleteObjectsWithBilling(refs);
-    });
-  }
-
-  /** Deletes images by download URL – and their thumbnails if they exist. */
-  deleteImages(imageUrls: string[]): Observable<void> {
-    return defer(async () => {
-      if (!imageUrls?.length) return;
-      const refs = imageUrls
-        .map(url => ref(this.storage, url))
-        .flatMap(r => {
-          const thumb = this.thumbnailRefFor(r);
-          return thumb ? [r, thumb] : [r];
-        });
-      await this.deleteObjectsWithBilling(refs);
-    });
-  }
-
-  /**
-   * FIX: metadata is read BEFORE deleting (previously ran in parallel → race),
-   * and missing objects (e.g. legacy photos without thumbnail) are skipped instead of failing everything.
-   */
-  private async deleteObjectsWithBilling(refs: StorageReference[]): Promise<void> {
-    const metadata = await Promise.allSettled(refs.map(r => getMetadata(r)));
-    const existing = metadata.flatMap((result, i) =>
-      result.status === 'fulfilled' ? [{ ref: refs[i], meta: result.value }] : [],
-    );
-    if (existing.length === 0) return;
-
-    await Promise.all(existing.map(e => deleteObject(e.ref)));
-
-    const deletionData: DeletionData[] = existing
-      .filter(e => e.meta.customMetadata?.['userId'])
-      .map(e => this.toDeletionData(e.meta));
-
-    try {
-      await this.billingService.updateStorageOnDeletion(deletionData);
-    } catch (error) {
-      // Files are gone either way – log, don't fail the deletion.
-      console.error('Billing update after deletion failed:', error);
-    }
-  }
-
-  private toDeletionData(meta: FullMetadata): DeletionData {
-    return { size: meta.size, userId: meta.customMetadata!['userId'], path: meta.fullPath };
-  }
-
-  private async listAllRecursive(folder: StorageReference): Promise<StorageReference[]> {
-    const result = await listAll(folder);
-    const nested = await Promise.all(result.prefixes.map(prefix => this.listAllRecursive(prefix)));
-    return [...result.items, ...nested.flat()];
-  }
-
-  /** memories/{id}/{photoId}.{ext} → memories/{id}/thumbs/{photoId}.jpg */
-  private thumbnailRefFor(original: StorageReference): StorageReference | null {
-    const parent = original.parent;
-    if (!parent || parent.name === 'thumbs') return null;
-    const baseName = original.name.replace(/\.[^.]+$/, '');
-    return ref(this.storage, `${parent.fullPath}/thumbs/${baseName}.jpg`);
   }
 
   // ── Profile picture (unchanged) ────────────────────────────────────────────
@@ -227,21 +157,6 @@ export class FileUploadService {
       };
 
       img.src = url;
-    });
-  }
-
-  // ── Legacy ─────────────────────────────────────────────────────────────────
-  starImage(index: number, starredIndex: number | null, oldStarredImageUrl: string, newStarredImageUrl: string) {
-    if (starredIndex !== null && starredIndex !== index) {
-      const prevImageRef = ref(this.storage, oldStarredImageUrl);
-      getMetadata(prevImageRef).then((metadata) => {
-        updateMetadata(prevImageRef, { customMetadata: { ...metadata.customMetadata, isStarred: 'false' } });
-      });
-    }
-
-    const newImageRef = ref(this.storage, newStarredImageUrl);
-    getMetadata(newImageRef).then((metadata) => {
-      updateMetadata(newImageRef, { customMetadata: { ...metadata.customMetadata, isStarred: 'true' } });
     });
   }
 }

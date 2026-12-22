@@ -1,4 +1,4 @@
-import { NgModule, provideAppInitializer } from '@angular/core';
+import { ErrorHandler, NgModule, inject, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { initializeApp, provideFirebaseApp, getApp } from '@angular/fire/app';
 import { provideAppCheck, initializeAppCheck, ReCaptchaEnterpriseProvider } from '@angular/fire/app-check';
@@ -45,6 +45,8 @@ import { SubscriptionStatusComponent } from "./components/subscription-status/su
 import { initializeUserData } from './app.initializer';
 import { UploadIndicatorComponent } from '@components/upload-indicator/upload-indicator.component';
 import { appCheckInterceptor } from '@services/app-check.interceptor';
+import { ErrorReportingService, isChunkLoadError } from '@services/error-logging/error-reporting';
+import { GlobalErrorHandler } from '@services/error-logging/global-error-handler';
 
 @NgModule({
     declarations: [AppComponent],
@@ -53,10 +55,10 @@ import { appCheckInterceptor } from '@services/app-check.interceptor';
         BrowserModule,
         RouterModule.forRoot(routes, {
             errorHandler: (error) => {
-                console.error('Navigation Error:', error);
-                alert("A navigation error occurred. Please try again later.");
-            }
-        }),
+              console.error('Navigation Error:', error);
+              if (!isChunkLoadError(error)) alert('A navigation error occurred. Please try again later.');
+            },
+          }),
         AppRoutingModule,
         MatSidenavModule,
         MatIconModule,
@@ -102,7 +104,9 @@ import { appCheckInterceptor } from '@services/app-check.interceptor';
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),
         provideHttpClient(withInterceptors([authInterceptor, appCheckInterceptor])),
-        provideAppInitializer(initializeUserData)
+        provideAppInitializer(initializeUserData),
+        { provide: ErrorHandler, useClass: GlobalErrorHandler },
+        provideAppInitializer(() => inject(ErrorReportingService).watchNavigationErrors()),
     ]
 })
 export class AppModule { }

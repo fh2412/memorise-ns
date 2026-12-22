@@ -48,6 +48,7 @@
           },
           "configurations": {
             "production": {
+              "sourceMap": { "scripts": true, "styles": false, "hidden": true },
               "budgets": [
                 {
                   "type": "initial",

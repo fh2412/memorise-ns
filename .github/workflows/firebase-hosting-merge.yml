@@ -8,11 +8,14 @@ on:
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
+    env:
+      SOURCEMAP_BUCKET: gs://memorise-414417-sourcemaps
+      BUILD_OUTPUT: public/browser # must match "hosting.public" in firebase.json
     steps:
       - uses: actions/checkout@v4
 
       # Install dependencies
-      - run: npm ci 
+      - run: npm ci
 
       # Install Angular CLI globally
       - run: npm install -g @angular/cli
@@ -24,9 +27,32 @@ jobs:
           cat <<EOF > src/environments/environment.prod.ts
           ${{ secrets.PRODUCTION_ENV }}
           EOF
-          
-      # Build the project
+
+      # App version = git SHA (must match the folder name in the source map bucket)
+      - name: Inject app version
+        run: |
+          grep -q "__APP_VERSION__" src/environments/environment.prod.ts || { echo "Placeholder __APP_VERSION__ missing in PRODUCTION_ENV"; exit 1; }
+          sed -i "s/__APP_VERSION__/${GITHUB_SHA}/" src/environments/environment.prod.ts
+
+      # Build the project (hidden source maps, see angular.json)
       - run: ng build --configuration=production --base-href /
+
+      # Authenticate as the source map uploader (may only create objects in the bucket)
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.SOURCEMAP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # Upload maps to the private bucket, then make sure none get deployed publicly
+      - name: Upload source maps and remove them from the build output
+        run: |
+          gcloud storage cp --no-clobber "$BUILD_OUTPUT"/*.map "$SOURCEMAP_BUCKET/${GITHUB_SHA}/"
+          find "$BUILD_OUTPUT" -name '*.map' -delete
+          if find "$BUILD_OUTPUT" -name '*.map' | grep -q .; then
+            echo "Source maps still present in build output, aborting deploy"
+            exit 1
+          fi
 
       # Deploy to Firebase Hosting
       - uses: FirebaseExtended/action-hosting-deploy@v0

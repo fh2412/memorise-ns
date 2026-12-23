@@ -2,7 +2,7 @@ import { Injectable, Injector, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavigationError, Router } from '@angular/router';
 import { Auth } from '@angular/fire/auth';
-import { environment } from '../../environments/environment'; //ADJUST PATH
+import { environment } from 'environments/environment';
 
 type ReportSource = 'error-handler' | 'http' | 'promise' | 'chunk-load' | 'other';
 
@@ -75,7 +75,7 @@ export class ErrorReportingService {
   }
 
   private toReport(error: unknown, source: ReportSource): ClientErrorReport | null {
-    const base = { route: location.pathname.slice(0, 300), appVersion: environment.APP_VERSION, source };
+    const base = { route: location.pathname.slice(0, 300), appVersion: environment.appVersion, source };
 
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0) return null; // offline / network: not actionable

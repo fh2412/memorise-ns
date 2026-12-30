@@ -1,86 +1,96 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { Router } from '@angular/router';
 import { FriendsService } from '@services/friends.service';
 import { UserService } from '@services/userService';
 import { ShareFriendCodeDialogComponent } from '@components/_dialogs/share-friend-code-dialog/share-friend-code-dialog.component';
 import { Friend } from '@models/userInterface.model';
-import { Router } from '@angular/router';
 import { UserInformationComponent } from '../../components/user-information/user-information.component';
-import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 import { IngoingRequestsComponent } from '../../components/ingoing-requests/ingoing-requests.component';
 import { FriendCardComponent } from '../../components/friend-card/friend-card.component';
 import { FriendSearchComponent } from '../../components/friend-search/friend-search.component';
-import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-friends',
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
-  imports: [UserInformationComponent, MatButton, MatIcon, IngoingRequestsComponent, FriendCardComponent, FriendSearchComponent]
+  imports: [
+    UserInformationComponent,
+    MatButton,
+    MatIcon,
+    MatProgressSpinner,
+    IngoingRequestsComponent,
+    FriendCardComponent,
+    FriendSearchComponent,
+  ],
 })
-export class FriendsComponent implements OnInit {
-  private dialog = inject(MatDialog);
+export class FriendsComponent {
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
   private readonly friendsService = inject(FriendsService);
-  private readonly userService = inject(UserService);
-  private router = inject(Router);
 
+  readonly loggedInUserId: string | null =
+    inject(UserService).getLoggedInUserId() || null;
 
-  friends: Friend[] = [];
-  ingoingFriends: Friend[] = [];
-  loggedInUserId: string | null = null;
+  private readonly friendsResource = rxResource({
+    params: () => this.loggedInUserId ?? undefined,
+    stream: ({ params: userId }) => this.friendsService.getUserFriends(userId),
+  });
 
-  async ngOnInit(): Promise<void> {
-    this.loggedInUserId = this.userService.getLoggedInUserId() || '';
-    if (this.loggedInUserId) {
-      await this.loadFriendsData(this.loggedInUserId);
-    }
-  }
+  private readonly ingoingResource = rxResource({
+    params: () => this.loggedInUserId ?? undefined,
+    stream: ({ params: userId }) => this.friendsService.getIngoingFriends(userId),
+  });
 
-  private async loadFriendsData(userId: string): Promise<void> {
-    await Promise.all([
-      this.fetchFriends(userId),
-      this.fetchIngoingFriends(userId)
-    ]);
-  }
+  // value() throws while a resource is in the error state, so check hasValue() first.
+  readonly friends = computed<Friend[]>(() =>
+    this.friendsResource.hasValue() ? this.friendsResource.value() : [],
+  );
+  readonly ingoingFriends = computed<Friend[]>(() =>
+    this.ingoingResource.hasValue() ? this.ingoingResource.value() : [],
+  );
 
-  private async fetchFriends(userId: string): Promise<void> {
-    try {
-      this.friends = await firstValueFrom(this.friendsService.getUserFriends(userId));
-    } catch (error) {
-      console.error(`error fetching friends:`, error);
-    }
-  }
+  // 'loading' is the first load only, so a reload doesn't flash the spinner.
+  readonly isLoading = computed(
+    () =>
+      this.friendsResource.status() === 'loading' ||
+      this.ingoingResource.status() === 'loading',
+  );
+  readonly hasError = computed(
+    () => !!this.friendsResource.error() || !!this.ingoingResource.error(),
+  );
 
-  private async fetchIngoingFriends(userId: string): Promise<void> {
-    try {
-      this.ingoingFriends = await firstValueFrom(this.friendsService.getIngoingFriends(userId));
-    } catch (error) {
-      console.error(`error fetching ingoing friends`, error);
-    }
+  retry(): void {
+    this.friendsResource.reload();
+    this.ingoingResource.reload();
   }
 
   openLinkModal(): void {
-    if (this.loggedInUserId != null) {
-      const inviteLink = this.generateInviteLink(this.loggedInUserId);
-      this.dialog.open(ShareFriendCodeDialogComponent, {
-        data: { link: inviteLink, text: 'Your Friendcode:' },
-        width: '500px',
-      });
-    }
+    if (!this.loggedInUserId) return;
+
+    this.dialog.open(ShareFriendCodeDialogComponent, {
+      data: {
+        link: `https://memorise.online/invite/${this.loggedInUserId}`,
+        text: 'Your Friendcode:',
+      },
+      width: '500px',
+      maxWidth: '95vw',
+    });
   }
 
-  private generateInviteLink(userId: string): string {
-    return `https://memorise.online/invite/${userId}`;
-  }
-
-  viewProfile() {
-    if (this.loggedInUserId) {
-      this.router.navigate([`/userprofile/${this.loggedInUserId}`]);
-    }
+  viewProfile(): void {
+    console.log('viewProfile clicked: ', this.loggedInUserId);
+    if (!this.loggedInUserId) return;
+    this.router.navigate(['/userprofile', this.loggedInUserId]);
   }
 
   onIngoingFriendsUpdated(updatedFriends: Friend[]): void {
-    this.ingoingFriends = updatedFriends;
+    this.ingoingResource.set(updatedFriends);
+    // An accepted request also changes the friends list.
+    this.friendsResource.reload();
   }
 }

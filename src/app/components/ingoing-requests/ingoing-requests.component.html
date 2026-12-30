@@ -1,21 +1,17 @@
-<mat-card class="friend-requests-card" matRipple appearance="outlined" (click)="openBottomSheet()"
-  [style.cursor]="'pointer'">
+<mat-card class="friend-requests-card" appearance="outlined" matRipple role="button" tabindex="0"
+  (click)="openBottomSheet()" (keydown.enter)="openBottomSheet()"
+  (keydown.space)="$event.preventDefault(); openBottomSheet()">
   <mat-card-content class="card-content">
-    <div class="icon-section">
-      <mat-icon class="notification-icon" [matBadge]="ingoingFriends().length" matBadgeColor="accent"
-        [matBadgeHidden]="ingoingFriends().length === 0">
-        person_add
-      </mat-icon>
-    </div>
+    <mat-icon class="notification-icon" aria-hidden="false" [matBadge]="count()" matBadgeColor="accent"
+      [matBadgeHidden]="count() === 0">
+      person_add
+    </mat-icon>
     <div class="text-section">
       <h3 class="card-title">Friend Requests</h3>
       <p class="card-subtitle">
-        @if (ingoingFriends().length === 1) {
-        You have 1 pending friend request
-        } @else {
-        You have {{ ingoingFriends().length }} pending friend requests
-        }
+        You have {{ count() }} pending friend {{ count() === 1 ? 'request' : 'requests' }}
       </p>
     </div>
+    <mat-icon class="chevron">chevron_right</mat-icon>
   </mat-card-content>
 </mat-card>

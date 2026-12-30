@@ -1,37 +1,56 @@
 @use '@angular/material' as mat;
 
-mat-card{
-    box-shadow: 0 0 10px var(--mat-sys-secondary);
-    max-width: 30%;
-    @include mat.card-overrides((
-    outlined-container-color: var(--mat-sys-on-secondary),
-    outlined-outline-color: var(--mat-sys-secondary)
-  ));
-}
-
 .friend-requests-card {
-    margin: 0 0 32px 16px;
+    box-sizing: border-box;
+    width: max(30%, 340px);
+    max-width: 100%;
+    margin: 16px 0;
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--mat-sys-secondary);
+
+    @include mat.card-overrides((outlined-container-color: var(--mat-sys-on-secondary),
+            outlined-outline-color: var(--mat-sys-secondary),
+        ));
 }
 
-.friend-requests-card:hover {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
+// Only on devices with a mouse, so the effect doesn't stick after a tap.
+@media (hover: hover) {
+    .friend-requests-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
 }
 
 .card-content {
     display: flex;
     align-items: center;
-    padding: 16px !important;
     gap: 16px;
+    padding: 16px !important;
 }
 
 .notification-icon {
-    font-size: 32px;
+    flex-shrink: 0;
     width: 32px;
     height: 32px;
+    font-size: 32px;
+}
+
+.text-section {
+    flex: 1;
+    min-width: 0;
 }
 
 .card-title,
 .card-subtitle {
     margin: 0;
+}
+
+.chevron {
+    flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+    .friend-requests-card {
+        width: 100%;
+    }
 }

@@ -1,38 +1,48 @@
-<!-- friends.component.html -->
 <div class="wrapper">
   <div class="sticky-sidebar">
-    <app-user-information></app-user-information>
+    <app-user-information />
   </div>
-  <div class="main-content">
-    <div class="header">
+
+  <main class="main-content">
+    <header class="header">
       <h1>YOUR FRIENDS</h1>
       <div class="header-buttons">
-        <button mat-stroked-button class="small-screen-button" (click)="viewProfile()">
-          <mat-icon>
-            arrow_forward_ios
-          </mat-icon>
-          View Profile
+        <button mat-stroked-button class="small-screen-button" aria-label="View Profile" (click)="viewProfile()">
+          <mat-icon>person</mat-icon>
+          <span class="button-label">View Profile</span>
         </button>
-        <button mat-stroked-button class="fixed-fab" (click)="openLinkModal()">
-          <mat-icon class="add-icon">share</mat-icon>
-          Share Friendcode
+        <button mat-stroked-button class="share-button" aria-label="Share Friendcode" (click)="openLinkModal()">
+          <mat-icon>share</mat-icon>
+          <span class="button-label">Share Friendcode</span>
         </button>
       </div>
+    </header>
+
+    @if (hasError()) {
+    <div class="error" role="alert">
+      <span>Your friends data couldn’t be loaded.</span>
+      <button mat-stroked-button (click)="retry()">Try again</button>
     </div>
-    <br>
-    @if (ingoingFriends.length > 0) {
-    <app-ingoing-requests [ingoingFriends]="ingoingFriends" (friendsUpdated)="onIngoingFriendsUpdated($event)"></app-ingoing-requests>
     }
+
+    @if (isLoading()) {
+    <mat-spinner class="spinner" diameter="40" aria-label="Loading friends" />
+    }
+
+    @if (ingoingFriends().length > 0) {
+    <app-ingoing-requests [ingoingFriends]="ingoingFriends()" (friendsUpdated)="onIngoingFriendsUpdated($event)" />
+    }
+
     <div class="friends-container">
-      @if (friends.length > 0) {
-      <div class="suggestions-card">
-        <app-friend-card [friends]="friends" [title]="'Your Friends'" [requested]='false' [buttonText]="'Remove'"
-          [requestedText]="'Undo'" [buttonIcon]="'person_remove'"></app-friend-card>
-      </div>
-    }
-      <div class="suggestions-card">
-        <app-friend-search [userId]="loggedInUserId"></app-friend-search>
-      </div>
+      @if (friends().length > 0) {
+      <section class="suggestions-card">
+        <app-friend-card [friends]="friends()" title="Your Friends" [requested]="false" buttonText="Remove"
+          requestedText="Undo" buttonIcon="person_remove" />
+      </section>
+      }
+      <section class="suggestions-card">
+        <app-friend-search [userId]="loggedInUserId" />
+      </section>
     </div>
-  </div>
+  </main>
 </div>

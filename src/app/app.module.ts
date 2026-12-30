@@ -2,8 +2,9 @@ import { ErrorHandler, NgModule, inject, provideAppInitializer } from '@angular/
 import { BrowserModule } from '@angular/platform-browser';
 import { initializeApp, provideFirebaseApp, getApp } from '@angular/fire/app';
 import { provideAppCheck, initializeAppCheck, ReCaptchaEnterpriseProvider } from '@angular/fire/app-check';
-import { getAuth, provideAuth } from '@angular/fire/auth';
+import { getAuth, indexedDBLocalPersistence, initializeAuth, provideAuth } from '@angular/fire/auth';
 import { provideStorage, getStorage } from '@angular/fire/storage';
+import { Capacitor } from '@capacitor/core';
 
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { GoogleMapsModule } from '@angular/google-maps';
@@ -55,10 +56,10 @@ import { GlobalErrorHandler } from '@services/error-logging/global-error-handler
         BrowserModule,
         RouterModule.forRoot(routes, {
             errorHandler: (error) => {
-              console.error('Navigation Error:', error);
-              if (!isChunkLoadError(error)) alert('A navigation error occurred. Please try again later.');
+                console.error('Navigation Error:', error);
+                if (!isChunkLoadError(error)) alert('A navigation error occurred. Please try again later.');
             },
-          }),
+        }),
         AppRoutingModule,
         MatSidenavModule,
         MatIconModule,
@@ -100,7 +101,11 @@ import { GlobalErrorHandler } from '@services/error-logging/global-error-handler
                 isTokenAutoRefreshEnabled: true,
             });
         }),
-        provideAuth(() => getAuth()),
+        provideAuth(() =>
+            Capacitor.isNativePlatform()
+                ? initializeAuth(getApp(), { persistence: indexedDBLocalPersistence })
+                : getAuth()
+        ),
         provideStorage(() => getStorage()),
         provideNativeDateAdapter(),
         provideHttpClient(withInterceptors([authInterceptor, appCheckInterceptor])),

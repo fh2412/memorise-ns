@@ -1,33 +1,100 @@
 @use 'components/page.scss';
 
-.friends-container {
+// Local fixes on top of page.scss, scoped to this component.
+.main-content {
+  box-sizing: border-box; // stops the padding causing sideways scroll
+  min-width: 0;
+}
+
+.header {
   display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: space-between;
-  mat-card {
-    align-items: center;
+  gap: 8px;
+  min-height: 56px;
+
+  h1 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
+}
+
+.friends-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
 }
 
 .suggestions-card {
-  width: 48%;
-  padding: 10px;
+  min-width: 0; // lets long names shrink instead of widening the page
 }
 
-.search-content {
-  width: 70%;
-  align-items: center;
+.header-buttons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
 }
 
-.small-screen-button{
+.small-screen-button {
   display: none;
-  @media (max-width: 1366px) {
-    display: block;
+}
+
+.spinner {
+  margin: 24px auto;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+// Same breakpoint at which page.scss hides the sidebar.
+@media (max-width: 1366px) {
+  .small-screen-button {
+    display: inline-flex;
   }
 }
 
-.header-buttons{
-  display: flex;
-  button{
-    margin-left: 10px;
+@media (max-width: 900px) {
+  .friends-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .header h1 {
+    font-size: 1.375rem;
+  }
+
+  // Round, filled icon buttons
+  .header-buttons button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+
+    mat-icon {
+      margin: 0;
+      width: 22px;
+      height: 22px;
+      font-size: 22px;
+    }
+  }
+
+  .button-label {
+    display: none;
   }
 }

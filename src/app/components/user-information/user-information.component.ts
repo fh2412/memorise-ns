@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { UserService } from '@services/userService';
 import { Router } from '@angular/router';
 import { MemoriseUser } from '@models/userInterface.model';
@@ -10,6 +10,7 @@ import { MatIcon } from '@angular/material/icon';
 import { DatePipe } from '@angular/common';
 import { UnlimitedBadgeComponent } from "@components/badges/unlimited-badge/unlimited-badge.component";
 import { ProBadgeComponent } from "@components/badges/pro-badge/pro-badge.component";
+import { rxResource } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-user-information',
@@ -17,42 +18,23 @@ import { ProBadgeComponent } from "@components/badges/pro-badge/pro-badge.compon
   styleUrls: ['./user-information.component.scss'],
   imports: [MatCard, MatCardTitle, MatCardSubtitle, MatButton, MatList, MatListItem, MatIcon, MatListItemIcon, MatListItemTitle, DatePipe, UnlimitedBadgeComponent, ProBadgeComponent]
 })
-export class UserInformationComponent implements OnInit {
+export class UserInformationComponent {
   private userService = inject(UserService);
   private router = inject(Router);
 
-  userdb!: MemoriseUser;
-  loggedInUserId: string | null = null;
+  private readonly loggedInUserId = this.userService.getLoggedInUserId();
 
-  async ngOnInit(): Promise<void> {
-    try {
-      this.loggedInUserId = await this.userService.getLoggedInUserId() || '';
-      this.loadUser();
-    } catch (error) {
-      console.error('Error fetching logged in user ID:', error);
-    }
-  }
+  readonly userResource = rxResource({
+    params: () => this.loggedInUserId ?? undefined,
+    stream: ({ params }) => this.userService.getUser(params),
+  });
 
-  private loadUser(): void {
-    if (this.loggedInUserId) {
-      this.userService.getUser(this.loggedInUserId)
-        .pipe(take(1))
-        .subscribe(
-          (data) => {
-            this.userdb = data;
-            console.log("User: ", this.userdb);
-
-          },
-          (error: Error) => {
-            console.error('Error fetching user data:', error);
-          }
-        );
-    }
-  }
+  readonly user = computed(() =>
+    this.userResource.hasValue() ? this.userResource.value() : undefined,
+  );
 
   navigateToUserProfile(): void {
-    if (this.userdb?.user_id) {
-      this.router.navigate([`/userprofile/${this.userdb.user_id}`]);
-    }
+    const id = this.user()?.user_id;
+    if (id) this.router.navigate(['/userprofile', id]);
   }
 }

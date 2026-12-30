@@ -1,4 +1,4 @@
-@if (userdb) {
+@if (user(); as userdb) {
 <mat-card class="user-card" appearance="outlined">
   <div class="profile-picture-container">
     <img [src]="userdb.profilepic || '/assets/img/1.png'" alt="Profile Picture" class="profile-picture">
@@ -33,7 +33,8 @@
     </mat-list>
   </div>
 </mat-card>
-}
-@else {
+} @else if (userResource.isLoading()) {
+<mat-card class="no-connection" appearance="outlined">Loading…</mat-card>
+} @else {
 <mat-card class="no-connection" appearance="outlined">No Database Connection</mat-card>
 }

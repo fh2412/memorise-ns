@@ -1,95 +1,104 @@
 <div class="wrapper">
-  <app-back-button [text]="'Back'" class="back-button"></app-back-button>
-  @if (user) {
-  <section style="margin-top: 7.5rem;">
-    <div class="columns">
-      <div class="profile-section">
-        <div>
-          <div class="profile-picture-container">
-            <label for="fileInput" class="image-label">
-              <img [src]="user.profilepic ? user.profilepic : '/assets/img/1.png'" alt="Profile Picture"
-                class="profile-picture">
-              <mat-icon class="change-icon">add_a_photo</mat-icon>
-            </label>
-            <input type="file" id="fileInput" accept="image/*" style="display: none;" class="pointer"
-              (change)="onFileChange($event)" [disabled]="!(this.loggedInUserId===this.userId)" />
-            @if (user.account_type === 'PRO') {
-            <app-pro-badge class="badge"></app-pro-badge>
-            }
-            @else if(user.account_type === 'UNLIMITED') {
-            <app-unlimited-badge class="badge"></app-unlimited-badge>
-            }
-          </div>
-          <mat-card-title>{{user.name || 'no name provided'}}</mat-card-title>
-          <mat-card-subtitle>
-            <span>{{user.username}}</span> - <span>{{user.gender}}</span>
-          </mat-card-subtitle>
-          <button mat-stroked-button class="editbutton" (click)="openEditDialog()">Edit Profile</button>
-        </div>
-        <div class="small-screen-list">
-          <mat-list class="list-wrapper">
-            <mat-list-item>
-              <mat-icon matListItemIcon>location_on</mat-icon>
-              <div matListItemTitle>{{user.country || 'not provided'}}</div>
-            </mat-list-item>
-            <mat-list-item>
-              <mat-icon matListItemIcon>calendar_today</mat-icon>
-              <div matListItemTitle>{{(user.dob | date) || 'not provided'}}</div>
-            </mat-list-item>
-            <mat-list-item>
-              <mat-icon matListItemIcon>public</mat-icon>
-              <div matListItemTitle>{{user.instagram || "not provided"}}</div>
-            </mat-list-item>
-          </mat-list>
-          <div class="usersettings">
-            <button mat-stroked-button (click)="openPasswordChangeDialog()"
-              [disabled]="!(this.loggedInUserId===this.userId)">
-              Change PW
-            </button>
-            @if ((this.loggedInUserId===this.userId)) {
-            <app-logout-button></app-logout-button>
-            }
-          </div>
-        </div>
-      </div>
-      <div class="bio">
-        <mat-card appearance="outlined">
-          <mat-card-content class="bio-content">
-            <pre>{{ user.bio || 'no bio provided'}}</pre>
-          </mat-card-content>
-        </mat-card>
+  <app-back-button text="Back" class="back-button" />
 
-        <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start">
-          <mat-tab label="Pinned Memories">
-            <div style="margin-top: 1rem;">
-              <div class="level">
-                <button mat-stroked-button (click)="openPinsDialog()">
-                  Customize your Pins
-                </button>
-              </div>
-              @if (pinnedMemories) {
-              <mat-grid-list cols="2" rowHeight="3:1">
-                @for (memory of memoriesToDisplay; track memory) {
-                <mat-grid-tile>
-                  <app-pin-card class="memory-card" [memory]="memory"></app-pin-card>
-                </mat-grid-tile>
-                }
-              </mat-grid-list>
+  @if (user(); as user) {
+  <div class="columns">
+    <aside class="profile-section">
+      <div class="profile-picture-container">
+        @if (isOwnProfile()) {
+        <label class="image-label editable">
+          <img [src]="user.profilepic || '/assets/img/1.png'" alt="Profile picture" class="profile-picture">
+          <mat-icon class="change-icon">add_a_photo</mat-icon>
+          <input type="file" accept="image/*" class="file-input" aria-label="Change profile picture"
+            (change)="onFileChange($event)">
+        </label>
+        } @else {
+        <div class="image-label">
+          <img [src]="user.profilepic || '/assets/img/1.png'" alt="Profile picture" class="profile-picture">
+        </div>
+        }
+        @if (user.account_type === 'PRO') {
+        <app-pro-badge class="badge" />
+        } @else if (user.account_type === 'UNLIMITED') {
+        <app-unlimited-badge class="badge" />
+        }
+      </div>
+
+      <div class="identity">
+        <mat-card-title>{{ user.name || 'no name provided' }}</mat-card-title>
+        <mat-card-subtitle>{{ user.username }} - {{ user.gender }}</mat-card-subtitle>
+        @if (isOwnProfile()) {
+        <button mat-stroked-button (click)="openEditDialog()">Edit Profile</button>
+        }
+      </div>
+
+      <mat-list class="details">
+        <mat-list-item>
+          <mat-icon matListItemIcon>location_on</mat-icon>
+          <div matListItemTitle>{{ user.country || 'not provided' }}</div>
+        </mat-list-item>
+        <mat-list-item>
+          <mat-icon matListItemIcon>calendar_today</mat-icon>
+          <div matListItemTitle>{{ (user.dob | date) || 'not provided' }}</div>
+        </mat-list-item>
+        <mat-list-item>
+          <mat-icon matListItemIcon>public</mat-icon>
+          <div matListItemTitle>{{ user.instagram || 'not provided' }}</div>
+        </mat-list-item>
+      </mat-list>
+
+      @if (isOwnProfile()) {
+      <div class="usersettings">
+        <button mat-stroked-button (click)="openPasswordChangeDialog()">Change PW</button>
+        <app-logout-button />
+      </div>
+      }
+    </aside>
+
+    <section class="bio">
+      <mat-card appearance="outlined">
+        <mat-card-content class="bio-content">
+          <p>{{ user.bio || 'no bio provided' }}</p>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start">
+        <mat-tab label="Pinned Memories">
+          <div class="tab-body">
+            @if (isOwnProfile()) {
+            <div class="level">
+              <button mat-stroked-button (click)="openPinsDialog()">Customize your Pins</button>
+            </div>
+            }
+            @if (pinsFailed()) {
+            <p role="alert">Pinned memories couldn’t be loaded.</p>
+            <button mat-stroked-button (click)="retryPins()">Try again</button>
+            }
+            <div class="pin-grid">
+              @for (memory of memoriesToDisplay(); track $index) {
+              <app-pin-card class="memory-card" [memory]="memory" />
               }
             </div>
-          </mat-tab>
-          <mat-tab label="Adventure Map">
-            <app-visited-country-map></app-visited-country-map>
-          </mat-tab>
-        </mat-tab-group>
-
-      </div>
-    </div>
-  </section>
+          </div>
+        </mat-tab>
+        <mat-tab label="Adventure Map">
+          <ng-template matTabContent>
+            <app-visited-country-map />
+          </ng-template>
+        </mat-tab>
+      </mat-tab-group>
+    </section>
+  </div>
+  } @else if (userFailed()) {
+  <div class="state" role="alert">
+    <p>This profile couldn’t be loaded.</p>
+    <button mat-stroked-button (click)="retryUser()">Try again</button>
+  </div>
   }
 </div>
-@if (isUploading) {
+
+@if (isUploading()) {
 <div class="overlay">
-  <app-loading-spinner></app-loading-spinner>
+  <app-loading-spinner />
 </div>
 }

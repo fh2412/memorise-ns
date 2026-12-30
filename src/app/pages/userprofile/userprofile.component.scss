@@ -3,154 +3,198 @@
 @use '@angular/material' as mat;
 
 .wrapper {
-  display: flex;
-  min-height: 98vh;
-  height: 100%;
-  margin: 0 auto;
+  position: relative;
+  box-sizing: border-box;
   max-width: 1200px;
+  min-height: 98vh;
+  margin: 0 auto;
+  padding: 7.5rem 16px 24px;
 }
 
 .back-button {
+  position: absolute;
   top: 0;
   left: 0;
-  position: absolute;
 }
 
 .columns {
-  display: flex;
-  justify-content: space-between;
-  min-width: 1200px;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
 
-  @media (max-width: 1480px) {
-    display: block;
+.profile-section,
+.bio {
+  min-width: 0;
+}
+
+.profile-picture-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.image-label {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.profile-picture {
+  @include mixins.profile-pic();
+  transition: filter 0.3s ease;
+}
+
+.editable {
+  cursor: pointer;
+}
+
+// Hidden visually, but still reachable with the keyboard
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.change-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.editable:hover,
+.editable:focus-within {
+  .profile-picture {
+    filter: grayscale(100%);
+  }
+
+  .change-icon {
+    opacity: 1;
   }
 }
 
-.list-wrapper mat-list-item {
-  height: 34px;
-}
-
-.small-screen-list {
-  @media (max-width: 1480px) {
-    width: 85%;
-    margin: auto;
-    margin-left: 25px
-  }
-}
-
-.level {
-  display: flex;
-  justify-content: end;
-}
-
-.profile-section {
-  width: 25%;
-
-  @media (max-width: 1480px) {
-    display: flex;
-    width: 50%;
-    margin: auto;
-    margin-bottom: 30px;
+// Touch screens have no hover, so always show the camera
+@media (hover: none) {
+  .change-icon {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    opacity: 1;
+    padding: 6px;
+    border-radius: 50%;
+    background: var(--mat-sys-secondary-container);
   }
 }
 
 .badge {
   position: absolute;
-  bottom: 0;
   right: 0;
-
+  bottom: 0;
   text-transform: uppercase;
 }
 
-.bio {
-  width: 80%;
-  margin-left: 5%;
-}
-
-.editbutton {
-  width: 100%;
-}
-
-.bio-content {
-  height: 160px;
-  overflow-y: auto;
+.identity {
   display: flex;
-  align-items: center;
-  margin-left: 2rem;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.details mat-list-item {
+  height: 34px;
 }
 
 .usersettings {
-  margin-top: 1rem;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
 
-  button {
-    width: 55%;
-  }
-
-  @media (max-width: 1480px) {
-    justify-content: center;
-
-    button {
-      margin-right: 15px;
-    }
+  >* {
+    flex: 1;
   }
 }
 
-.profile-picture-container {
-  position: relative;
-  cursor: pointer;
-  width: 100%;
+.bio-content {
+  min-height: 80px;
+  max-height: 160px;
+  overflow-y: auto;
 
-  // Profile picture styles
-  .profile-picture {
-    @include mixins.profile-pic();
-    transition: filter 0.3s ease; // Add transition for smooth effect
-
-    // Hover effect
-    &:hover {
-      filter: grayscale(100%);
-
-      +.change-icon {
-        color: black; // Change color on hover
-        opacity: 1; // Make the icon fully visible on hover
-      }
-    }
+  p {
+    margin: 0;
+    padding-top: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
+}
 
-  // Change icon styles
-  .change-icon {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: transparent; // Hide the text by default
-    font-size: 20px;
-    opacity: 0; // Initially hide the icon
-    transition: color 0.3s ease, opacity 0.3s ease; // Add transitions for smooth effect
+.tab-body {
+  padding-top: 16px;
+}
 
-    // Hover effect for the icon
-    .profile-picture-container:hover & {
-      filter: grayscale(100%);
-      opacity: 1; // Make the icon fully visible on hover
-    }
-  }
+.level {
+  display: flex;
+  justify-content: end;
+  margin-bottom: 12px;
+}
 
-  .image-label {
-    cursor: pointer; // Set the cursor to pointer
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
+.pin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .memory-card {
-  width: 98%;
-  height: 95%;
+  display: block;
+  min-width: 0;
+  aspect-ratio: 3 / 1;
 }
 
 mat-tab-group {
   margin-top: 8px;
-  @include mat.tabs-overrides((label-text-weight: 800,
-    ));
+  @include mat.tabs-overrides((label-text-weight: 800));
+}
+
+@media (max-width: 900px) {
+  .wrapper {
+    padding-top: 4.5rem;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .profile-section {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .profile-picture-container {
+    width: 140px;
+    margin: 0 auto;
+  }
+
+  .identity {
+    text-align: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .pin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .level button {
+    width: 100%;
+  }
 }

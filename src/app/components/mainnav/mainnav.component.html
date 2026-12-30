@@ -1,10 +1,11 @@
 <mat-sidenav-container class="sidenav-container">
-  <mat-sidenav #drawer class="sidenav" fixedInViewport [attr.role]="(isHandset$ | async) ? 'dialog' : 'navigation'"
-    [mode]="(isHandset$ | async) ? 'over' : 'side'" [opened]="(isHandset$ | async) === false">
+  @if (userId()) {
+  <mat-sidenav #drawer class="sidenav" fixedInViewport [attr.role]="isHandset() ? 'dialog' : 'navigation'"
+    [mode]="isHandset() ? 'over' : 'side'" [opened]="!isHandset()">
     <mat-toolbar class="logo-container">
       <img [src]="themeService.isDarkMode() ? '/assets/img/logo_big_dark.png' : '/assets/img/logo.png'" alt="Logo">
     </mat-toolbar>
-    <mat-nav-list class="mat-nav-list">
+    <mat-nav-list class="mat-nav-list" (click)="closeOnHandset()">
       <a mat-list-item routerLink="/home">
         <mat-icon>home</mat-icon>
         <span class="text">MEMORISE</span>
@@ -28,7 +29,16 @@
       <app-subscription-status></app-subscription-status>
     </div>
   </mat-sidenav>
+  }
   <mat-sidenav-content>
-    <router-outlet></router-outlet>
+    @if (userId() && isHandset()) {
+    <mat-toolbar class="mobile-toolbar">
+      <button mat-icon-button type="button" aria-label="Toggle navigation" (click)="drawer()?.toggle()">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <span>Memorise</span>
+    </mat-toolbar>
+    }
+    <router-outlet />
   </mat-sidenav-content>
 </mat-sidenav-container>

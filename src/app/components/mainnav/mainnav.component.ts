@@ -1,7 +1,6 @@
 import { Component, inject, viewChild } from '@angular/core';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { Observable } from 'rxjs';
-import { filter, map, shareReplay } from 'rxjs/operators';
+import { filter, map } from 'rxjs/operators';
 import { ThemeService } from '@services/theme.service';
 import { MatSidenavContainer, MatSidenav, MatSidenavContent } from '@angular/material/sidenav';
 import { MatToolbar } from '@angular/material/toolbar';
@@ -10,9 +9,10 @@ import { MatIcon } from '@angular/material/icon';
 import { FeedbackButtonComponent } from '../feedback-button/feedback-button.component';
 import { ThemeSwitcherComponent } from '../theme-switcher/theme-switcher.component';
 import { SubscriptionStatusComponent } from '../subscription-status/subscription-status.component';
-import { AsyncPipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { MatIconButton } from '@angular/material/button';
+import { UserService } from '@services/userService';
 
 @Component({
   selector: 'app-main-nav',
@@ -31,23 +31,31 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
     MatSidenavContent,
     RouterOutlet,
     RouterLink,
-    AsyncPipe,
+    MatIconButton,
   ],
 })
 export class MainNavComponent {
-  private breakpointObserver = inject(BreakpointObserver);
   private readonly content = viewChild(MatSidenavContent);
+  readonly drawer = viewChild(MatSidenav);
   protected readonly themeService = inject(ThemeService);
 
-  isHandset$: Observable<boolean> = this.breakpointObserver.observe(Breakpoints.Handset)
-    .pipe(
-      map(result => result.matches),
-      shareReplay()
-    );
+  protected readonly userId = toSignal(inject(UserService).userId$, { requireSync: true });
+
+  protected readonly isHandset = toSignal(
+    inject(BreakpointObserver).observe(Breakpoints.Handset).pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
 
   constructor() {
     inject(Router).events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => this.content()?.scrollTo({ top: 0 }));
+      .subscribe(() => {
+        this.content()?.scrollTo({ top: 0 });
+        this.closeOnHandset();
+      });
+  }
+
+  protected closeOnHandset(): void {
+    if (this.isHandset()) this.drawer()?.close();
   }
 }

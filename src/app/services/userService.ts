@@ -68,4 +68,10 @@ export class UserService {
   createUser(email: string): Observable<CreateUserResponse> {
     return this.http.post<CreateUserResponse>(`${this.apiUrl}`, { email });
   }
+
+  clearLoggedInUserId(): void {
+    this.loggedInUserId = null;
+    localStorage.removeItem(this.storageKey);
+    this.userIdSource.next(null);
+  }
 }

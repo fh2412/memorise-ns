@@ -5,21 +5,22 @@ import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent, ConfirmationDialogData } from '../_dialogs/confirm-dialog/confirm-dialog.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { UserService } from '@services/userService';
 
 @Component({
-    selector: 'app-logout-button',
-    templateUrl: './logout-button.component.html',
-    styleUrls: ['./logout-button.component.scss'],
-    imports: [
-      MatIconModule,
-      MatButtonModule
-    ]
-  })
+  selector: 'app-logout-button',
+  templateUrl: './logout-button.component.html',
+  styleUrls: ['./logout-button.component.scss'],
+  imports: [
+    MatIconModule,
+    MatButtonModule
+  ]
+})
 export class LogoutButtonComponent {
   private auth = inject(Auth);
   private router = inject(Router);
   private dialog = inject(MatDialog);
-
+  private userService = inject(UserService);
 
   /**
    * Handles the click event for logout, displaying a confirmation dialog.
@@ -38,6 +39,7 @@ export class LogoutButtonComponent {
    * Logs the user out and navigates to the login page. Handles errors gracefully.
    */
   private logout(): void {
+    this.userService.clearLoggedInUserId(); // Clear the logged-in user ID from UserService
     this.auth.signOut()
       .then(() => {
         this.router.navigate(['/login']);

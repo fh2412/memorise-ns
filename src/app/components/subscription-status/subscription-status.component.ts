@@ -3,7 +3,6 @@ import { DecimalPipe } from '@angular/common';
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from '@angular/material/button';
-import { UserService } from '@services/userService';
 //import { ChoosePlanDialogComponent } from '@components/_dialogs/choose-plan-dialog/choose-plan-dialog.component';
 //import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -16,8 +15,7 @@ import { BillingService } from '@services/billing.service';
   templateUrl: './subscription-status.component.html',
   styleUrl: './subscription-status.component.scss',
 })
-export class SubscriptionStatusComponent implements OnInit {
-  private userService = inject(UserService);
+export class SubscriptionStatusComponent {
   private snackbar = inject(MatSnackBar);
   private billingService = inject(BillingService);
   //private dialog = inject(MatDialog);
@@ -25,11 +23,6 @@ export class SubscriptionStatusComponent implements OnInit {
   storageUsedGB = this.billingService.storageUsedGB;
   storageMaxGB = this.billingService.storageMaxGB;
   accountType = this.billingService.accountType;
-
-
-  async ngOnInit(): Promise<void> {
-    console.log("Account Type: ", this.accountType());
-  }
 
   openChoosePlanComponent() {
     //FOR BETA USE I DISPLAY ONLY A SNACKBAR

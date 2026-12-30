@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
 import { computed, Injectable, signal, inject } from '@angular/core';
-import { environment } from '../../environments/environment';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { AccountType, UserStorageData } from '../models/billing.model';
+import { UserService } from './userService';
 
 const GiB = 1024 ** 3;
 
@@ -9,10 +9,18 @@ const GiB = 1024 ** 3;
   providedIn: 'root'
 })
 export class BillingService {
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/billing`;
+  private userService = inject(UserService);
 
-  private userStorageData = signal<UserStorageData | null>(null);
+  private userId = toSignal(this.userService.userId$, { requireSync: true });
+
+  private storageResource = rxResource({
+    params: () => this.userId() ?? undefined,
+    stream: ({ params }) => this.userService.getUserAccountType(params),
+  });
+
+  private userStorageData = computed(() =>
+    this.storageResource.hasValue() ? this.storageResource.value() : null,
+  );
 
   readonly accountType = computed(() => this.userStorageData()?.accountType ?? AccountType.FREE);
 
@@ -55,12 +63,11 @@ export class BillingService {
   });
 
 
-  setUserStorageData(data: UserStorageData): void {
-    this.userStorageData.set(data);
+  setStorageUsedBytes(storageUsedBytes: number): void {
+    this.storageResource.update(current => current && { ...current, storageUsedBytes });
   }
 
-  /** Sets the absolute value (e.g. from a backend response). */
-  setStorageUsedBytes(storageUsedBytes: number): void {
-    this.userStorageData.update(current => current ? { ...current, storageUsedBytes } : current);
+  reload(): void {
+    this.storageResource.reload();
   }
 }
